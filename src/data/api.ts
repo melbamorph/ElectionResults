@@ -1,11 +1,15 @@
 import { CsvEndpoints, DashboardData } from '../types';
 import {
+  normalizeWorkbookDashboardData,
   normalizeDashboardData,
+  parseCitywideResultsCsv,
   parseElectionStatusCsv,
+  parseReportingCsv,
   parseRaceConfigCsv,
   parseResultsCsv,
   parseTurnoutCsv,
   parseWardStatusCsv,
+  parseWardResultsCsv,
 } from './transform';
 
 function addCacheBuster(url: string): string {
@@ -28,10 +32,7 @@ async function fetchText(url: string, signal: AbortSignal): Promise<string> {
   return response.text();
 }
 
-export async function loadDashboardData(
-  endpoints: CsvEndpoints,
-  signal: AbortSignal,
-): Promise<DashboardData> {
+export async function loadLegacyDashboardData(endpoints: Extract<CsvEndpoints, { mode: 'legacy' }>, signal: AbortSignal): Promise<DashboardData> {
   const [resultsText, wardStatusText, electionStatusText, turnoutText, raceConfigText] = await Promise.all([
     fetchText(endpoints.resultsUrl, signal),
     fetchText(endpoints.wardStatusUrl, signal),
@@ -47,4 +48,29 @@ export async function loadDashboardData(
     turnout: parseTurnoutCsv(turnoutText),
     raceConfig: parseRaceConfigCsv(raceConfigText),
   });
+}
+
+export async function loadWorkbookDashboardData(
+  endpoints: Extract<CsvEndpoints, { mode: 'workbook' }>,
+  signal: AbortSignal,
+): Promise<DashboardData> {
+  const [wardResultsText, citywideResultsText, reportingText] = await Promise.all([
+    fetchText(endpoints.wardResultsUrl, signal),
+    fetchText(endpoints.citywideResultsUrl, signal),
+    fetchText(endpoints.reportingUrl, signal),
+  ]);
+
+  return normalizeWorkbookDashboardData({
+    wardResults: parseWardResultsCsv(wardResultsText),
+    citywideResults: parseCitywideResultsCsv(citywideResultsText),
+    reporting: parseReportingCsv(reportingText),
+  });
+}
+
+export async function loadDashboardData(endpoints: CsvEndpoints, signal: AbortSignal): Promise<DashboardData> {
+  if (endpoints.mode === 'workbook') {
+    return loadWorkbookDashboardData(endpoints, signal);
+  }
+
+  return loadLegacyDashboardData(endpoints, signal);
 }

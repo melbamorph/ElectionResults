@@ -56,6 +56,18 @@ function normalizeBallotLabel(value: string | null | undefined): string {
 }
 
 function getBallotSectionId(race: NormalizedRace): BallotSectionId {
+  if (race.displaySection === 'ARTICLES') {
+    return 'articles';
+  }
+
+  if (race.displaySection === 'AMENDMENTS') {
+    return 'amendments';
+  }
+
+  if (race.displaySection === 'QUESTIONS') {
+    return 'questions';
+  }
+
   const groupLabel = normalizeBallotLabel(race.raceGroup);
   const raceLabel = normalizeBallotLabel(race.race);
 
@@ -120,7 +132,9 @@ function RaceTypeContainer({
 }
 
 export function ElectionSection({ section }: ElectionSectionProps) {
-  const offices = section.races.filter((race) => race.raceType === 'office');
+  const offices = section.races.filter(
+    (race) => race.displaySection === 'POSITIONS' || (typeof race.displaySection === 'undefined' && race.raceType === 'office'),
+  );
   const ballotRaces = section.races.filter((race) => race.raceType === 'ballot');
   const articleRaces = ballotRaces.filter((race) => getBallotSectionId(race) === 'articles');
   const questionRaces = ballotRaces.filter((race) => getBallotSectionId(race) === 'questions');

@@ -1,0 +1,13 @@
+election,display_section,race,ward,seats,display_order,candidate,votes,write_in_winner_name
+CITY,POSITIONS,Ward 1 Councilor,1,1,1,Luke T. Skywalker,182,
+CITY,POSITIONS,Ward 1 Councilor,1,1,1,Leia M. Organa,159,
+CITY,POSITIONS,Ward 1 Clerk,1,1,2,Rey S. Scavenger,301,
+CITY,POSITIONS,Ward 2 Councilor,2,1,3,Han R. Solo,171,
+CITY,POSITIONS,Ward 2 Councilor,2,1,3,Obi-Wan J. Kenobi,164,
+CITY,POSITIONS,Ward 2 Moderator,2,1,4,Mace W. Windu,287,
+CITY,POSITIONS,Ward 2 Supervisor of the Voter Checklist,2,1,5,Finn T. Trooper,251,
+CITY,POSITIONS,Ward 2 Supervisor of the Voter Checklist,2,1,5,Poe D. Dameron,229,
+CITY,POSITIONS,Ward 2 Clerk,2,1,6,Ahsoka T. Tano,276,
+CITY,POSITIONS,Ward 3 Councilor,3,1,7,Darth V. Vader,233,
+CITY,POSITIONS,Ward 3 Clerk,3,1,8,Rose T. Tico,318,
+CITY,POSITIONS,Ward 3 Supervisor of the Voter Checklist,3,1,9,Bo-Katan K. Kryze,294,

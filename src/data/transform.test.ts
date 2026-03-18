@@ -1,10 +1,16 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   normalizeDashboardData,
+  normalizeWorkbookDashboardData,
+  parseCitywideResultsCsv,
   parseElectionStatusCsv,
   parseRaceConfigCsv,
+  parseReportingCsv,
   parseResultsCsv,
   parseTurnoutCsv,
+  parseWardResultsCsv,
   parseWardStatusCsv,
 } from './transform';
 
@@ -47,6 +53,41 @@ CITY,Ward Councilor Ward 2,office,Ward Ballot B,WARD,2,1,3,FALSE,TRUE
 SCHOOL,School Board,office,,CITYWIDE,ALL,3,1,TRUE,TRUE
 `;
 
+function readMockFile(name: string): string {
+  return readFileSync(path.join(process.cwd(), 'public', 'mock', name), 'utf8');
+}
+
+function toComparableDashboard(data: ReturnType<typeof normalizeDashboardData>) {
+  return {
+    overallFinal: data.overallFinal,
+    wardStatuses: data.wardStatuses,
+    summary: data.summary,
+    sections: Object.fromEntries(
+      Object.entries(data.sections).map(([id, section]) => [
+        id,
+        {
+          id: section.id,
+          title: section.title,
+          status: section.status,
+          races: section.races.map((race) => ({
+            election: race.election,
+            race: race.race,
+            raceType: race.raceType,
+            displaySection: race.displaySection,
+            scope: race.scope,
+            ward: race.ward,
+            seats: race.seats,
+            sortOrder: race.sortOrder,
+            totalVotes: race.totalVotes,
+            candidates: race.candidates,
+            wardBreakdown: race.wardBreakdown,
+          })),
+        },
+      ]),
+    ),
+  };
+}
+
 describe('CSV parsing and normalization', () => {
   it('throws on missing required headers', () => {
     const invalid = `election,race,ward,candidate\nCITY,Race,ALL,Name`;
@@ -85,11 +126,15 @@ CITY,Race,ALL,Name,10`;
     const atLarge = data.sections.CITY.races.find((race) => race.race === 'City Councilor At Large');
     expect(atLarge).toBeDefined();
     expect(atLarge?.raceGroup).toBe('Citywide Ballot');
-    expect(atLarge?.candidates.filter((c) => c.isWinner).map((c) => c.candidate)).toEqual([
+    expect(atLarge?.displaySection).toBe('POSITIONS');
+    expect(atLarge?.candidates.filter((candidate) => candidate.isWinner).map((candidate) => candidate.candidate)).toEqual([
       'Padme N. Amidala',
       'Yoda M. Jedi',
     ]);
-    expect(atLarge?.candidates.find((c) => c.candidate === 'Write-Ins')).toMatchObject({ votes: 0, isWinner: false });
+    expect(atLarge?.candidates.find((candidate) => candidate.candidate === 'Write-Ins')).toMatchObject({
+      votes: 0,
+      isWinner: false,
+    });
     expect(atLarge?.wardBreakdown.map((row) => row.ward)).toEqual(['1', '2', '3']);
     expect(atLarge?.wardBreakdown.find((row) => row.ward === '2')?.totalVotes).toBe(325);
     expect(
@@ -101,8 +146,11 @@ CITY,Race,ALL,Name,10`;
 
     const schoolBoard = data.sections.SCHOOL.races.find((race) => race.race === 'School Board');
     expect(schoolBoard?.raceGroup).toBeNull();
-    expect(schoolBoard?.candidates.every((c) => !c.isWinner)).toBe(true);
-    expect(schoolBoard?.candidates.find((c) => c.candidate === 'Write-Ins')).toMatchObject({ votes: 0, isWinner: false });
+    expect(schoolBoard?.candidates.every((candidate) => !candidate.isWinner)).toBe(true);
+    expect(schoolBoard?.candidates.find((candidate) => candidate.candidate === 'Write-Ins')).toMatchObject({
+      votes: 0,
+      isWinner: false,
+    });
     expect(schoolBoard?.wardBreakdown.map((row) => row.ward)).toEqual(['1', '2', '3']);
     expect(schoolBoard?.wardBreakdown.find((row) => row.ward === '1')?.totalVotes).toBe(392);
 
@@ -141,8 +189,8 @@ CITY,Budget Question,ballot,,CITYWIDE,ALL,1,2,FALSE,TRUE
     const budgetQuestion = data.sections.CITY.races.find((race) => race.race === 'Budget Question');
     expect(budgetQuestion?.candidates[0]).toMatchObject({ candidate: 'Yes', votes: 210, isLeader: true, isWinner: true });
     expect(budgetQuestion?.candidates[1]).toMatchObject({ candidate: 'No', votes: 180, isWinner: false });
-    expect(budgetQuestion?.candidates.find((c) => c.candidate === 'Write-Ins')).toMatchObject({ votes: 3 });
-    expect(budgetQuestion?.candidates.some((c) => c.candidate.includes('(Din Djarin)'))).toBe(false);
+    expect(budgetQuestion?.candidates.find((candidate) => candidate.candidate === 'Write-Ins')).toMatchObject({ votes: 3 });
+    expect(budgetQuestion?.candidates.some((candidate) => candidate.candidate.includes('(Din Djarin)'))).toBe(false);
   });
 
   it('keeps race entries sorted by descending votes while ballots are still counting', () => {
@@ -167,5 +215,56 @@ CITY,Budget Question,ballot,,CITYWIDE,ALL,1,1,FALSE,TRUE
     const budgetQuestion = data.sections.CITY.races.find((race) => race.race === 'Budget Question');
     expect(budgetQuestion?.candidates.map((candidate) => candidate.candidate)).toEqual(['Yes', 'No', 'Write-Ins']);
     expect(budgetQuestion?.candidates[0]).toMatchObject({ votes: 210, isLeader: true, isWinner: false });
+  });
+
+  it('parses workbook reporting rows into election status, ward status, and turnout data', () => {
+    const reportingCsv = `kind,election,ward,status,ballots_counted,registered_voters
+ELECTION_STATUS,CITY,,COUNTING,,
+ELECTION_STATUS,SCHOOL,,REPORTED,,
+WARD_REPORTING,CITY,1,REPORTED,745,2700
+WARD_REPORTING,CITY,2,COUNTING,690,2600
+`;
+
+    expect(parseReportingCsv(reportingCsv)).toEqual({
+      electionStatuses: [
+        { election: 'CITY', status: 'COUNTING' },
+        { election: 'SCHOOL', status: 'REPORTED' },
+      ],
+      wardStatuses: [
+        { ward: '1', status: 'REPORTED' },
+        { ward: '2', status: 'COUNTING' },
+      ],
+      turnout: [
+        { election: 'CITY', ward: '1', ballots_counted: 745, registered_voters: 2700 },
+        { election: 'CITY', ward: '2', ballots_counted: 690, registered_voters: 2600 },
+      ],
+    });
+  });
+
+  it('falls back to ward column totals when workbook citywide totals are blank or zeroed', () => {
+    const parsed = parseCitywideResultsCsv(`election,display_section,race,seats,display_order,candidate,votes,ward_1,ward_2,ward_3
+CITY,POSITIONS,City Councilor At Large,2,1,Padme N. Amidala,,110,120,110
+CITY,POSITIONS,City Councilor At Large,2,1,Yoda M. Jedi,0,105,110,110
+`);
+
+    expect(parsed.map((row) => row.votes)).toEqual([340, 325]);
+  });
+
+  it('normalizes workbook mock data to the same dashboard results as the legacy mock data', () => {
+    const legacy = normalizeDashboardData({
+      results: parseResultsCsv(readMockFile('results.csv')),
+      wardStatuses: parseWardStatusCsv(readMockFile('ward_status.csv')),
+      electionStatuses: parseElectionStatusCsv(readMockFile('election_status.csv')),
+      turnout: parseTurnoutCsv(readMockFile('turnout.csv')),
+      raceConfig: parseRaceConfigCsv(readMockFile('race_config.csv')),
+    });
+
+    const workbook = normalizeWorkbookDashboardData({
+      wardResults: parseWardResultsCsv(readMockFile('ward_results.csv')),
+      citywideResults: parseCitywideResultsCsv(readMockFile('citywide_results.csv')),
+      reporting: parseReportingCsv(readMockFile('reporting.csv')),
+    });
+
+    expect(toComparableDashboard(workbook)).toEqual(toComparableDashboard(legacy));
   });
 });

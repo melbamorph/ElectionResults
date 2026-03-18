@@ -32,8 +32,6 @@ jobs:
         run: npm run build
         env:
           VITE_BASE_URL: /
-          VITE_RESULTS_CSV_URL: /mock/results.csv
-          VITE_WARD_STATUS_CSV_URL: /mock/ward_status.csv
-          VITE_ELECTION_STATUS_CSV_URL: /mock/election_status.csv
-          VITE_TURNOUT_CSV_URL: /mock/turnout.csv
-          VITE_RACE_CONFIG_CSV_URL: /mock/race_config.csv
+          VITE_WARD_RESULTS_CSV_URL: /mock/ward_results.csv
+          VITE_CITYWIDE_RESULTS_CSV_URL: /mock/citywide_results.csv
+          VITE_REPORTING_CSV_URL: /mock/reporting.csv

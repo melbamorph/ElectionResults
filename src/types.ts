@@ -6,6 +6,8 @@ export type RaceType = 'office' | 'ballot';
 
 export type RaceScope = 'WARD' | 'CITYWIDE';
 
+export type DisplaySection = 'POSITIONS' | 'ARTICLES' | 'QUESTIONS' | 'AMENDMENTS';
+
 export interface ResultRow {
   election: ElectionId;
   race: string;
@@ -43,6 +45,7 @@ export interface RaceConfigRow {
   election: ElectionId;
   race: string;
   race_type: RaceType;
+  display_section: DisplaySection;
   race_group: string | null;
   scope: RaceScope;
   ward: string;
@@ -77,6 +80,7 @@ export interface NormalizedRace {
   election: ElectionId;
   race: string;
   raceType: RaceType;
+  displaySection?: DisplaySection;
   raceGroup: string | null;
   scope: RaceScope;
   ward: string;
@@ -116,11 +120,21 @@ export interface DashboardData {
   overallFinal: boolean;
 }
 
-export interface CsvEndpoints {
+export interface LegacyCsvEndpoints {
+  mode: 'legacy';
   resultsUrl: string;
   wardStatusUrl: string;
   electionStatusUrl: string;
   turnoutUrl: string;
   raceConfigUrl: string;
 }
+
+export interface WorkbookCsvEndpoints {
+  mode: 'workbook';
+  wardResultsUrl: string;
+  citywideResultsUrl: string;
+  reportingUrl: string;
+}
+
+export type CsvEndpoints = LegacyCsvEndpoints | WorkbookCsvEndpoints;
 

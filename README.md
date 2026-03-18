@@ -1,11 +1,12 @@
 # Election Results Dashboard
 
-Static municipal election-night dashboard with fictional default branding for demo and template use.
+Static municipal election-night dashboard with a mobile-first, keyboard-friendly, ADA-conscious interface.
 
 - Frontend only: React + Vite + Tailwind CSS
 - Data source: published Google Sheets CSV tabs
 - Hosting target: GitHub Pages
-- Refresh model: automatic polling every 20 seconds (no page reload)
+- Refresh model: automatic polling every 20 seconds
+- Current primary input model: one workbook with separate published tabs
 
 ## 1. Local Setup
 
@@ -16,88 +17,119 @@ Static municipal election-night dashboard with fictional default branding for de
 npm install
 ```
 
-3. Copy environment file:
+3. Copy the example env file:
 
 ```bash
 cp .env.example .env
 ```
 
-4. Set your dashboard location theme in `.env` (optional):
+4. Optionally set your dashboard location theme:
 
 ```bash
 VITE_THEME_LOCATION=City of Mos Eisley, Tatooine
 ```
 
-5. Start local dev server:
+5. Start the dev server:
 
 ```bash
 npm run dev
 ```
 
-By default, `.env.example` points to `public/mock/*.csv` for offline/local testing.
+`.env.example` points to workbook-style mock CSV tabs in `public/mock/`.
 
-## 2. Google Sheet Integration
+## 2. Workbook Integration
 
-Publish each tab to CSV from Google Sheets and set these env vars:
+Create one Google workbook with these tabs:
 
-- `VITE_RESULTS_CSV_URL`
-- `VITE_WARD_STATUS_CSV_URL`
-- `VITE_ELECTION_STATUS_CSV_URL`
-- `VITE_TURNOUT_CSV_URL`
-- `VITE_RACE_CONFIG_CSV_URL`
+- `Setup - Races` for pre-election setup only
+- `Ward Results` for ward-scoped races
+- `Citywide Results` for citywide races
+- `Reporting` for election status, ward status, and turnout
+
+Only publish these clerk-facing tabs to CSV:
+
+- `Ward Results`
+- `Citywide Results`
+- `Reporting`
+
+Set these env vars to the published CSV URLs:
+
+- `VITE_WARD_RESULTS_CSV_URL`
+- `VITE_CITYWIDE_RESULTS_CSV_URL`
+- `VITE_REPORTING_CSV_URL`
 
 Optional security env vars:
 
-- `VITE_ALLOWED_CSV_HOSTS` (default: `docs.google.com,googleusercontent.com`)
-- `VITE_ALLOW_ANY_CSV_HOST` (default: `false`; set to `true` only for trusted non-Google hosts)
+- `VITE_ALLOWED_CSV_HOSTS` default: `docs.google.com,googleusercontent.com`
+- `VITE_ALLOW_ANY_CSV_HOST` default: `false`
 
-### Required CSV Schemas
+### Workbook Workflow
 
-`results.csv`
+`Setup - Races` is the non-published admin tab. Use it to define:
 
-```csv
-election,race,ward,candidate,votes[,ward_1,ward_2,ward_3][,write_in_winner_name]
-```
+- `election`
+- `race`
+- `display_section`
+- `scope`
+- `ward`
+- `seats`
+- `display_order`
+- candidate names
 
-Optional `results.csv` columns:
+That setup tab should feed the published clerk tabs so clerks do not retype race metadata on election night.
 
-```csv
-ward_1,ward_2,ward_3,write_in_winner_name
-```
+Recommended protected or prefilled columns:
 
-- `votes` remains the total for that candidate/choice.
-- `ward_1`, `ward_2`, and `ward_3` are optional per-ward breakout columns used to build ward breakdown cards (typically on citywide races).
-- If ward columns are present, enter numeric values (use `0` when needed, leave blank when not applicable).
-- Keep the `candidate` value as `Write-Ins` (or `Write In`) and enter the total in `votes`.
-- If that write-in line is a called winner, set `write_in_winner_name` to display the winner's name.
-- Office races always render a `Write-Ins` line (defaulting to `0` when no row is provided).
+- `election`
+- `display_section`
+- `race`
+- `ward`
+- `seats`
+- `display_order`
+- `candidate`
 
-`ward_status.csv`
+Recommended clerk-editable columns:
 
-```csv
-ward,status
-```
+- `votes`
+- `ward_1`, `ward_2`, `ward_3`
+- `status`
+- `ballots_counted`
+- `registered_voters`
+- `write_in_winner_name`
 
-`election_status.csv`
+### Required Workbook CSV Schemas
 
-```csv
-election,status
-```
-
-`turnout.csv`
-
-```csv
-election,ward,ballots_counted,registered_voters
-```
-
-- Enter one CITY row per ward (`1`, `2`, `3`, etc.) to power the ward-by-ward dropdowns on `Ballots Cast` and `Registered Voters`.
-- A CITY `ALL` row is optional as a fallback total, but when ward rows are present the dashboard sums the ward rows and uses those values for the summary cards.
-
-`race_config.csv`
+`ward_results.csv`
 
 ```csv
-election,race,race_type,race_group,scope,ward,seats,sort_order,show_in_key_races,enabled
+election,display_section,race,ward,seats,display_order,candidate,votes[,write_in_winner_name]
 ```
+
+`citywide_results.csv`
+
+```csv
+election,display_section,race,seats,display_order,candidate,votes,ward_1,ward_2,ward_3[,write_in_winner_name]
+```
+
+`reporting.csv`
+
+```csv
+kind,election,ward,status,ballots_counted,registered_voters
+```
+
+### Workbook Field Rules
+
+- `display_section` must be one of `POSITIONS`, `ARTICLES`, `QUESTIONS`, `AMENDMENTS`.
+- `votes` is the candidate total.
+- In `citywide_results.csv`, `ward_1`, `ward_2`, and `ward_3` drive the public ward-breakdown cards.
+- Keep the `candidate` value as `Write-Ins` or `Write In` for write-in totals.
+- Fill `write_in_winner_name` only when that write-in row is the winning office row.
+- Office races always render a `Write-Ins` line in the app, defaulting to `0` if none is entered.
+
+### Reporting Kinds
+
+- `ELECTION_STATUS`
+- `WARD_REPORTING`
 
 ### Status Values
 
@@ -108,95 +140,112 @@ election,race,race_type,race_group,scope,ward,seats,sort_order,show_in_key_races
 
 ### Notes
 
-- `race_config.csv` is authoritative for race order, race type, seat count, and key-race flags.
-- `race_group` is optional. Use it to create sub-groups inside the two main containers (`Elected Positions` and `Ballot Questions`), such as `Democratic Ballot` and `Republican Ballot`.
-- CITY turnout summary uses ward rows (`1`, `2`, `3`) and ignores CITY `ALL` when ward rows are present.
-- School races are citywide only; ward breakdowns display when per-ward columns are provided in results.
+- City turnout summary uses ward rows and sums them for the dashboard totals.
+- The app preserves current mobile behavior, keyboard navigation, ARIA labels, and touch-target sizing while using the new workbook format.
+- School ballot items still render under the `Articles` section in the public UI.
 
-## 3. Build and Preview
+## 3. Legacy Compatibility
+
+The app still supports the older 5-sheet format during the cutover.
+
+Legacy env vars:
+
+- `VITE_RESULTS_CSV_URL`
+- `VITE_WARD_STATUS_CSV_URL`
+- `VITE_ELECTION_STATUS_CSV_URL`
+- `VITE_TURNOUT_CSV_URL`
+- `VITE_RACE_CONFIG_CSV_URL`
+
+If all three workbook env vars are present, the app uses workbook mode. Otherwise it falls back to the legacy format.
+
+Legacy schemas remain supported:
+
+- `results.csv`
+- `ward_status.csv`
+- `election_status.csv`
+- `turnout.csv`
+- `race_config.csv`
+
+## 4. Build And Preview
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## 4. GitHub Pages Deployment
+## 5. GitHub Pages Deployment
 
 This repo includes `.github/workflows/deploy.yml` for Pages deployment.
 
-1. In GitHub repo settings, enable **Pages** with **GitHub Actions** source.
-2. Add repository variables for CSV URLs:
-   - `VITE_RESULTS_CSV_URL`
-   - `VITE_WARD_STATUS_CSV_URL`
-   - `VITE_ELECTION_STATUS_CSV_URL`
-   - `VITE_TURNOUT_CSV_URL`
-   - `VITE_RACE_CONFIG_CSV_URL`
-3. Push to `main`. The workflow validates required URLs, builds, and publishes `dist/`.
+1. In GitHub repo settings, enable Pages with `GitHub Actions` as the source.
+2. Add repository variables for the workbook CSV URLs:
+   - `VITE_WARD_RESULTS_CSV_URL`
+   - `VITE_CITYWIDE_RESULTS_CSV_URL`
+   - `VITE_REPORTING_CSV_URL`
+3. If you are still cutting over, you may continue using the legacy CSV variables instead.
+4. Push to `main`. The workflow validates the workbook set first, then falls back to validating the legacy set when workbook vars are absent.
 
 The workflow automatically sets:
 
 - `VITE_BASE_URL=/<repo-name>/`
 
-For custom domain root deployment, set `VITE_BASE_URL=/`.
+For root deployment on a custom domain, set:
 
-## 5. Security Baseline
+- `VITE_BASE_URL=/`
+
+## 6. Security Baseline
 
 ### In-app hardening
 
-- CSV endpoints are validated at startup:
-  - Relative local paths are allowed.
-  - Absolute URLs must be HTTPS.
-  - Host allowlist enforced by `VITE_ALLOWED_CSV_HOSTS` (unless `VITE_ALLOW_ANY_CSV_HOST=true`).
-- Browser fetches use:
-  - `credentials: 'omit'`
-  - `referrerPolicy: 'no-referrer'`
+- CSV endpoints are validated at startup.
+- Relative local paths are allowed.
+- Absolute URLs must be HTTPS.
+- Host allowlists are enforced unless `VITE_ALLOW_ANY_CSV_HOST=true`.
+- Browser fetches use `credentials: 'omit'` and `referrerPolicy: 'no-referrer'`.
 - `index.html` includes a restrictive CSP and referrer policy.
 - `.env` is ignored by git.
 
 ### CI security automation
 
-- `.github/workflows/security.yml`:
-  - PR dependency review
-  - Scheduled and push `npm audit --audit-level=high`
-- `.github/workflows/codeql.yml`:
-  - CodeQL scanning for JavaScript/TypeScript
-- `.github/dependabot.yml`:
-  - Weekly npm + GitHub Actions dependency updates
+- `.github/workflows/security.yml`: dependency review and `npm audit`
+- `.github/workflows/codeql.yml`: CodeQL scanning
+- `.github/dependabot.yml`: weekly dependency updates
 
-### Recommended GitHub repository settings
+## 7. Testing
 
-1. Enable **Branch protection** on `main`:
-   - Require pull request before merge
-   - Require status checks to pass (`Security Checks`, `CodeQL`, deploy build)
-2. Enable **Secret scanning** and **Dependabot alerts**.
-3. Enable **Dependabot security updates**.
-4. Restrict **Actions permissions** to read repository contents by default.
-5. Keep Pages deployment environment protection enabled (`github-pages`).
-
-## 6. Testing
-
-Run unit/component tests:
+Run the test suite:
 
 ```bash
 npm test
 ```
 
-Current test coverage includes:
+Current coverage includes:
 
-- CSV validation/parsing
-- Endpoint security validation
-- Winner logic for multi-seat races
-- Turnout/reporting aggregation
-- Ward tracker and ward-breakdown UI behavior
-- Auto-refresh polling behavior and stale-data fallback
+- workbook and legacy CSV parsing
+- endpoint validation and mode selection
+- winner logic and write-in handling
+- turnout and ward-reporting aggregation
+- ward filtering and ward-breakdown UI behavior
+- auto-refresh and stale-data fallback
 
-## 7. Sample CSV Templates
+## 8. Sample CSV Templates
 
-Local/offline sample CSV files are in:
+Sample local CSV files are in `public/mock/`.
 
-- `public/mock/`
+Workbook samples:
 
-## 8. GitHub Hardening Checklist
+- `ward_results.csv`
+- `citywide_results.csv`
+- `reporting.csv`
 
-See `docs/GITHUB_SETUP.md` for the exact repository settings and election-night validation checklist.
+Legacy samples are also retained during the cutover:
 
+- `results.csv`
+- `ward_status.csv`
+- `election_status.csv`
+- `turnout.csv`
+- `race_config.csv`
+
+## 9. GitHub Hardening Checklist
+
+See `docs/GITHUB_SETUP.md` for repository settings and election-night validation steps.

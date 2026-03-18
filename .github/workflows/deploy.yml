@@ -34,22 +34,32 @@ jobs:
 
       - name: Validate required CSV URLs
         env:
+          VITE_WARD_RESULTS_CSV_URL: ${{ vars.VITE_WARD_RESULTS_CSV_URL }}
+          VITE_CITYWIDE_RESULTS_CSV_URL: ${{ vars.VITE_CITYWIDE_RESULTS_CSV_URL }}
+          VITE_REPORTING_CSV_URL: ${{ vars.VITE_REPORTING_CSV_URL }}
           VITE_RESULTS_CSV_URL: ${{ vars.VITE_RESULTS_CSV_URL }}
           VITE_WARD_STATUS_CSV_URL: ${{ vars.VITE_WARD_STATUS_CSV_URL }}
           VITE_ELECTION_STATUS_CSV_URL: ${{ vars.VITE_ELECTION_STATUS_CSV_URL }}
           VITE_TURNOUT_CSV_URL: ${{ vars.VITE_TURNOUT_CSV_URL }}
           VITE_RACE_CONFIG_CSV_URL: ${{ vars.VITE_RACE_CONFIG_CSV_URL }}
         run: |
-          test -n "$VITE_RESULTS_CSV_URL" || (echo "Missing VITE_RESULTS_CSV_URL" && exit 1)
-          test -n "$VITE_WARD_STATUS_CSV_URL" || (echo "Missing VITE_WARD_STATUS_CSV_URL" && exit 1)
-          test -n "$VITE_ELECTION_STATUS_CSV_URL" || (echo "Missing VITE_ELECTION_STATUS_CSV_URL" && exit 1)
-          test -n "$VITE_TURNOUT_CSV_URL" || (echo "Missing VITE_TURNOUT_CSV_URL" && exit 1)
-          test -n "$VITE_RACE_CONFIG_CSV_URL" || (echo "Missing VITE_RACE_CONFIG_CSV_URL" && exit 1)
+          if [ -n "$VITE_WARD_RESULTS_CSV_URL" ] && [ -n "$VITE_CITYWIDE_RESULTS_CSV_URL" ] && [ -n "$VITE_REPORTING_CSV_URL" ]; then
+            echo "Using workbook CSV endpoints"
+          else
+            test -n "$VITE_RESULTS_CSV_URL" || (echo "Missing VITE_RESULTS_CSV_URL" && exit 1)
+            test -n "$VITE_WARD_STATUS_CSV_URL" || (echo "Missing VITE_WARD_STATUS_CSV_URL" && exit 1)
+            test -n "$VITE_ELECTION_STATUS_CSV_URL" || (echo "Missing VITE_ELECTION_STATUS_CSV_URL" && exit 1)
+            test -n "$VITE_TURNOUT_CSV_URL" || (echo "Missing VITE_TURNOUT_CSV_URL" && exit 1)
+            test -n "$VITE_RACE_CONFIG_CSV_URL" || (echo "Missing VITE_RACE_CONFIG_CSV_URL" && exit 1)
+          fi
 
       - name: Build
         run: npm run build
         env:
           VITE_BASE_URL: /${{ github.event.repository.name }}/
+          VITE_WARD_RESULTS_CSV_URL: ${{ vars.VITE_WARD_RESULTS_CSV_URL }}
+          VITE_CITYWIDE_RESULTS_CSV_URL: ${{ vars.VITE_CITYWIDE_RESULTS_CSV_URL }}
+          VITE_REPORTING_CSV_URL: ${{ vars.VITE_REPORTING_CSV_URL }}
           VITE_RESULTS_CSV_URL: ${{ vars.VITE_RESULTS_CSV_URL }}
           VITE_WARD_STATUS_CSV_URL: ${{ vars.VITE_WARD_STATUS_CSV_URL }}
           VITE_ELECTION_STATUS_CSV_URL: ${{ vars.VITE_ELECTION_STATUS_CSV_URL }}

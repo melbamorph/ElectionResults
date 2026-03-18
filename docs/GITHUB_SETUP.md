@@ -2,9 +2,15 @@
 
 Use this checklist before election night.
 
-## 1. Repository Variables (Actions -> Variables)
+## 1. Repository Variables
 
-Add these repository variables from your local `.env`:
+Add these workbook variables from your local `.env`:
+
+- `VITE_WARD_RESULTS_CSV_URL`
+- `VITE_CITYWIDE_RESULTS_CSV_URL`
+- `VITE_REPORTING_CSV_URL`
+
+Legacy fallback variables are still supported during the cutover:
 
 - `VITE_RESULTS_CSV_URL`
 - `VITE_WARD_STATUS_CSV_URL`
@@ -15,7 +21,7 @@ Add these repository variables from your local `.env`:
 ## 2. GitHub Pages
 
 - Settings -> Pages -> Source: `GitHub Actions`
-- Confirm workflow `.github/workflows/deploy.yml` has run successfully.
+- Confirm `.github/workflows/deploy.yml` has run successfully
 
 ## 3. Branch Protection (`main`)
 
@@ -39,17 +45,18 @@ Enable in repository settings:
 - Dependabot alerts
 - Dependabot security updates
 - Secret scanning
-- Private vulnerability reporting (if repo is public)
+- Private vulnerability reporting if the repo is public
 
 ## 5. Actions Security
 
-- Settings -> Actions -> General:
-  - Default `GITHUB_TOKEN` permissions: `Read repository contents`
-  - Allow actions from GitHub and verified creators only
+- Settings -> Actions -> General
+- Default `GITHUB_TOKEN` permissions: `Read repository contents`
+- Allow actions from GitHub and verified creators only
 
 ## 6. Election-Night Dry Run
 
-1. Update one test race row in Google Sheets.
-2. Wait 20 seconds and confirm dashboard updates without reload.
-3. Verify status transitions (`PENDING`, `COUNTING`, `REPORTED`, `FINAL`).
+1. Update one test row in `Ward Results`, `Citywide Results`, or `Reporting`.
+2. Wait 20 seconds and confirm the dashboard updates without a reload.
+3. Verify status transitions for `PENDING`, `COUNTING`, `REPORTED`, and `FINAL`.
 4. Verify winner highlighting appears only when election status is `REPORTED` or `FINAL`.
+5. Verify ward filter buttons, ward breakdown toggles, and mobile layouts remain usable.
